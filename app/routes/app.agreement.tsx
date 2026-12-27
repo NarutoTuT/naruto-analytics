@@ -131,10 +131,10 @@ export default function Agreement() {
                 {d.acceptedAt}
               </Banner>
             )}
-            <Button url="/legal/terms" external>
+            <Button url="/app/legal/terms">
               Open Merchant Agreement
             </Button>
-            <Button url="/legal/dpa" external>
+            <Button url="/app/legal/dpa">
               Open DPA
             </Button>
             <details>
