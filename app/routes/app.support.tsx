@@ -50,7 +50,7 @@ export default function Support() {
                 : "Contact the app developer through Shopify."}
             </Text>
           )}
-          <Button url="/privacy" external>
+          <Button url="/app/privacy">
             {zh ? "隐私政策" : "Privacy policy"}
           </Button>
           <Button url="/app/agreement">
