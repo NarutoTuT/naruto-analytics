@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useLoaderData } from "react-router";
 import type { LoaderFunctionArgs } from "react-router";
 import { Page, Card, BlockStack, Text, Button } from "@shopify/polaris";
@@ -11,6 +12,16 @@ export default function Support() {
   const { email } = useLoaderData<typeof loader>();
   const { i18n } = useTranslation();
   const zh = i18n.language === "zh-CN";
+  const [copyStatus, setCopyStatus] = useState<"idle" | "copied" | "manual">("idle");
+  async function copyEmail() {
+    if (!email) return;
+    try {
+      await navigator.clipboard.writeText(email);
+      setCopyStatus("copied");
+    } catch {
+      setCopyStatus("manual");
+    }
+  }
   return (
     <Page title={zh ? "支持与隐私" : "Support & privacy"}>
       <Card>
@@ -24,9 +35,14 @@ export default function Support() {
               : "Briefs use store data and review rules. They do not guarantee business outcomes."}
           </Text>
           {email ? (
-            <Button url={`mailto:${email}`}>
-              {zh ? "联系支持" : "Contact support"}
-            </Button>
+            <BlockStack gap="200">
+              <Text as="p">{zh ? "支持邮箱" : "Support email"}: {email}</Text>
+              <Button onClick={copyEmail}>{zh ? "复制邮箱" : "Copy email address"}</Button>
+              <span role="status">
+                {copyStatus === "copied" && (zh ? "邮箱已复制。" : "Email address copied.")}
+                {copyStatus === "manual" && (zh ? "请选中上方邮箱并手动复制。" : "Select the email address above and copy it manually.")}
+              </span>
+            </BlockStack>
           ) : (
             <Text as="p">
               {zh
