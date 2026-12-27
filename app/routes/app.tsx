@@ -5,6 +5,7 @@ import {
   Link,
   Outlet,
   useLoaderData,
+  useRouteLoaderData,
   useRouteError,
   useLocation,
 } from "react-router";
@@ -28,19 +29,26 @@ type LinkLikeComponentProps = ComponentProps<
 >;
 
 function AppLink({ url, external, ...props }: LinkLikeComponentProps) {
+  const data = useRouteLoaderData<typeof loader>("routes/app");
   if (external || /^(?:[a-z]+:|\/\/)/i.test(url)) {
     return <a {...props} href={url} />;
   }
-  return <Link {...props} to={url} />;
+  return <Link {...props} to={data && url.startsWith("/app/") ? appPath(url, data.shop) : url} />;
+}
+
+function appPath(path: string, shop: string) {
+  const url = new URL(path, "https://app.invalid");
+  url.searchParams.set("shop", shop);
+  return url.pathname + url.search + url.hash;
 }
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
-  await authenticate.admin(request);
-  return { apiKey: process.env.SHOPIFY_API_KEY || "" };
+  const { session } = await authenticate.admin(request);
+  return { shop: session.shop, apiKey: process.env.SHOPIFY_API_KEY || "" };
 };
 
 export default function App() {
-  const { apiKey } = useLoaderData<typeof loader>();
+  const { apiKey, shop } = useLoaderData<typeof loader>();
   const { t, i18n } = useTranslation();
   const { pathname } = useLocation();
 
@@ -75,7 +83,7 @@ export default function App() {
               <Navigation.Section
                 title="Naruto Analytics"
                 items={[
-                  { label: t("nav.today"), icon: HomeIcon, url: "/app" },
+                  { label: t("nav.today"), icon: HomeIcon, url: appPath("/app", shop) },
                   {
                     label: i18n.language === "zh-CN" ? "订阅" : "Subscription",
                     url: "/app/billing",
@@ -109,19 +117,19 @@ export default function App() {
             }
           >
             <Link
-              to="/app"
+              to={appPath("/app", shop)}
               aria-current={pathname === "/app" ? "page" : undefined}
             >
               {t("nav.today")}
             </Link>
             <Link
-              to="/app/billing"
+              to={appPath("/app/billing", shop)}
               aria-current={pathname === "/app/billing" ? "page" : undefined}
             >
               {i18n.language === "zh-CN" ? "订阅" : "Subscription"}
             </Link>
             <Link
-              to="/app/support"
+              to={appPath("/app/support", shop)}
               aria-current={pathname === "/app/support" ? "page" : undefined}
             >
               {i18n.language === "zh-CN" ? "支持与隐私" : "Support & privacy"}
@@ -130,6 +138,13 @@ export default function App() {
               {langLabel}
             </button>
           </nav>
+          {["/app/support", "/app/billing", "/app/agreement"].includes(pathname.replace(/\/$/, "")) && (
+            <div className={styles.back}>
+              <Link to={appPath("/app", shop)}>
+                {i18n.language === "zh-CN" ? "← 返回今日概览" : "← Back to Today"}
+              </Link>
+            </div>
+          )}
           <Outlet />
         </Frame>
       </PolarisAppProvider>

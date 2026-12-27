@@ -36,3 +36,12 @@
     outline-offset: 2px;
   }
 }
+
+.back {
+  padding: 12px 16px 0;
+}
+.back a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
