@@ -20,7 +20,8 @@ import {
 } from "@shopify/polaris";
 import { HomeIcon, LanguageIcon } from "@shopify/polaris-icons";
 import { useTranslation } from "react-i18next";
-import { useEffect, useCallback, useMemo } from "react";
+import { useEffect, useCallback, useMemo, useState } from "react";
+import { visitPage, returnTarget } from "../lib/app-navigation";
 import { authenticate } from "../shopify.server";
 import type { ComponentProps } from "react";
 
@@ -50,7 +51,11 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
 export default function App() {
   const { apiKey, shop } = useLoaderData<typeof loader>();
   const { t, i18n } = useTranslation();
-  const { pathname } = useLocation();
+  const { pathname, state } = useLocation();
+
+  const [history, setHistory] = useState(() => ({ shop, trail: visitPage([], pathname) }));
+  const trail = visitPage(history.shop === shop ? history.trail : [], pathname, state?.narutoBack === true);
+  if (trail !== history.trail) setHistory({ shop, trail });
 
   const switchLanguage = useCallback(() => {
     const next = i18n.language === "zh-CN" ? "en" : "zh-CN";
@@ -138,10 +143,10 @@ export default function App() {
               {langLabel}
             </button>
           </nav>
-          {["/app/support", "/app/billing", "/app/agreement"].includes(pathname.replace(/\/$/, "")) && (
+          {pathname.replace(/\/$/, "") !== "/app" && (
             <div className={styles.back}>
-              <Link to={appPath("/app", shop)}>
-                {i18n.language === "zh-CN" ? "← 返回今日概览" : "← Back to Today"}
+              <Link to={returnTarget(trail, shop)} state={{ narutoBack: true }} replace>
+                {i18n.language === "zh-CN" ? "← 返回" : "← Back"}
               </Link>
             </div>
           )}

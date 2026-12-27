@@ -1070,3 +1070,22 @@ test("review screen renders closed, credential and admitted states without expos
     }
   }
 });
+
+import { visitPage, returnTarget } from "../app/lib/app-navigation";
+
+test("embedded Back follows visited pages with valid shop context; direct entry returns to Today", async () => {
+  const origin = "https://test.example";
+  let trail = ["/app", "/app/billing", "/app/support", "/app/agreement"]
+    .reduce((pages, path) => visitPage(pages, path), [] as string[]);
+  for (const previous of ["/app/support", "/app/billing", "/app"]) {
+    const url = new URL(returnTarget(trail, allowed), origin);
+    assert.equal(url.pathname, previous);
+    await requireTestRequest(new Request(url));
+    trail = visitPage(trail, url.pathname, true);
+  }
+  for (const page of ["/app/support", "/app/billing", "/app/agreement", "/app/review"]) {
+    const direct = new URL(returnTarget(visitPage([], page), allowed), origin);
+    assert.equal(direct.pathname, "/app");
+    await requireTestRequest(new Request(direct));
+  }
+});
